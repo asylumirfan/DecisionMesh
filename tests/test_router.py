@@ -193,3 +193,46 @@ def test_router_rejects_invalid_cheap_threshold(threshold):
 def test_router_rejects_invalid_classification_threshold(threshold):
     with pytest.raises(ValueError):
         DeterministicRouter(classification_threshold=threshold)
+
+def test_router_uses_cheap_threshold_from_environment(monkeypatch):
+    monkeypatch.setenv("DECISIONMESH_CHEAP_THRESHOLD", "0.6")
+
+    router = DeterministicRouter()
+
+    task = Task(id="env-test", input="Explain a general topic")
+    features = TaskFeatures(
+        input_length=30,
+        word_count=5,
+        has_math_expression=False,
+        is_calculable_expression=False,
+        has_code_indicators=False,
+        estimated_complexity=0.5,
+    )
+
+    decision = router.route(task, features)
+
+    assert decision.strategy == Strategy.CHEAP_MODEL
+
+
+def test_router_uses_classification_threshold_from_environment(monkeypatch):
+    monkeypatch.setenv("DECISIONMESH_CLASSIFICATION_THRESHOLD", "0.8")
+
+    router = DeterministicRouter()
+
+    task = Task(
+        id="classification-test",
+        input="Classify this text",
+        task_type=TaskType.CLASSIFICATION,
+    )
+    features = TaskFeatures(
+        input_length=30,
+        word_count=5,
+        has_math_expression=False,
+        is_calculable_expression=False,
+        has_code_indicators=False,
+        estimated_complexity=0.75,
+    )
+
+    decision = router.route(task, features)
+
+    assert decision.strategy == Strategy.CHEAP_MODEL

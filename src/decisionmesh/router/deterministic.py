@@ -1,4 +1,6 @@
 
+import os
+
 from decisionmesh.features import TaskFeatures
 from decisionmesh.models import (
     CHEAP_MODEL_ESTIMATED_COST,
@@ -16,9 +18,21 @@ class DeterministicRouter:
 
     def __init__(
         self,
-        cheap_threshold: float = 0.4,
-        classification_threshold: float = 0.7,
+        cheap_threshold: float | None = None,
+        classification_threshold: float | None = None,
     ) -> None:
+        cheap_threshold = (
+            cheap_threshold
+            if cheap_threshold is not None
+            else float(os.getenv("DECISIONMESH_CHEAP_THRESHOLD", "0.4"))
+        )
+
+        classification_threshold = (
+            classification_threshold
+            if classification_threshold is not None
+            else float(os.getenv("DECISIONMESH_CLASSIFICATION_THRESHOLD", "0.7"))
+        )
+
         if not 0.0 <= cheap_threshold <= 1.0:
             raise ValueError("cheap_threshold must be between 0 and 1.")
 
@@ -31,7 +45,6 @@ class DeterministicRouter:
         self.classification_threshold = classification_threshold
 
     def route(self, task: Task, features: TaskFeatures) -> Decision:
-
         if features.is_calculable_expression:
             return Decision(
                 strategy=Strategy.TOOL,
